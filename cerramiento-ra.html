@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cerramiento en RA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<script type="module" src="https://unpkg.com/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+/* VOICE: taller, directo, para mostrar al cliente
+   IDEA: la abertura ya colocada en su pared
+   PICTURE: visor 3D grande arriba, botón RA encima
+   COLOUR and TYPE: gris aluminio, negro, acento verde vidrio; Barlow
+   LAYOUT: visor, botón, controles en una columna */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f1,#15181a);--card:light-dark(#fff,#1f2427);--ink:light-dark(#16191b,#eef1f2);--mut:light-dark(#5d666b,#9aa5aa);--line:light-dark(#d5dadd,#30383c);--acc:#1f8a70}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:30px;line-height:1.05;margin:4px 0 12px}
+.vw{position:relative;height:min(62vh,520px);border-radius:14px;overflow:hidden;background:linear-gradient(#cfd5d8,#9aa3a8)}
+model-viewer{width:100%;height:100%;--poster-color:transparent}
+#arb{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--acc);color:#fff;border:0;border-radius:999px;padding:12px 22px;font:700 17px Barlow,sans-serif;box-shadow:0 4px 14px #0005}
+.med{position:absolute;left:12px;top:10px;background:#000a;color:#fff;border-radius:8px;padding:4px 10px;font-weight:600}
+#st{margin:10px 2px;color:var(--mut);font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:grid;gap:4px;font-weight:600;font-size:14px;color:var(--mut)}
+input,select{font:16px Barlow,sans-serif;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.full{grid-column:1/-1}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
+.sw button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.tip{font-size:14px;color:var(--mut);margin:14px 2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Cerramiento en tu pared</h1>
+<div class="vw">
+  <model-viewer id="mv" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1.1"
+    ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="wall" environment-image="neutral" alt="Cerramiento 3D">
+    <button id="arb" slot="ar-button">Ver en mi pared</button>
+  </model-viewer>
+  <div class="med" id="med"></div>
+</div>
+<p id="st">Ajustá las medidas y tocá «Ver en mi pared».</p>
+<div class="card">
+  <label class="full">Tipo
+    <select id="tipo">
+      <option value="fijo">Paño fijo</option>
+      <option value="c2" selected>Corrediza 2 hojas</option>
+      <option value="c3">Corrediza 3 hojas</option>
+      <option value="c4">Corrediza 4 hojas</option>
+      <option value="puerta">Puerta de abrir</option>
+      <optgroup label="Cerramiento 3D (obra)">
+        <option value="obra">Cerramiento completo</option>
+        <option value="t0">T1 · Frente sup. izq.</option>
+        <option value="t1">T2 · Frente sup. der.</option>
+        <option value="t2">T3 · Lateral izq.</option>
+        <option value="t3">T4 · Divisor central</option>
+        <option value="t4">T5 · Frente inferior</option>
+        <option value="t5">T6 · Pasillo</option>
+        <option value="t6">T7 · Pasillo L</option>
+      </optgroup>
+    </select>
+  </label>
+  <label>Ancho (mm)<input id="an" type="number" inputmode="numeric" value="1500" min="300" max="6000"></label>
+  <label>Alto (mm)<input id="al" type="number" inputmode="numeric" value="1100" min="300" max="3000"></label>
+  <label>Paños (fijo)<input id="np" type="number" inputmode="numeric" value="1" min="1" max="6"></label>
+  <label>Colocar en
+    <select id="pl"><option value="wall">Pared</option><option value="floor">Piso</option></select>
+  </label>
+  <div class="full"><label>Color del aluminio</label><div class="sw" id="col"></div></div>
+  <label class="full">Vidrio
+    <select id="vid">
+      <option value="t">Transparente</option><option value="e">Esmerilado</option>
+      <option value="g">Gris (fumé)</option><option value="b">Bronce</option>
+    </select>
+  </label>
+</div>
+<p class="tip">La abertura aparece a tamaño real. En pared lisa y blanca al celular le cuesta detectarla: probá con buena luz, moviendo el celular despacio, o elegí «Piso» y apoyala contra la pared. La realidad aumentada necesita Chrome en un Android compatible con ARCore.</p>
+</main>
+<script>
+{
+const COL=[['Negro','#1d1e20'],['Blanco','#f1f1ee'],['Gris','#86898c'],['Natural','#c8cbcd'],['Bronce','#5a4636'],['Símil madera','#8b5a2b']];
+const VID={t:[.80,.90,.93,.22,.05],e:[.93,.95,.96,.72,.6],g:[.25,.28,.30,.55,.05],b:[.45,.32,.20,.55,.05]};
+const $=id=>document.getElementById(id);
+const mv=$('mv');let col='#1d1e20',url=null,tm=0;
+
+/* guardar / recuperar */
+const keys=['tipo','an','al','np','pl','vid'];
+try{const s=JSON.parse(localStorage.getItem('cerrRA')||'{}');keys.forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.col)col=s.col}catch(e){}
+const save=()=>{try{const s={col};keys.forEach(k=>s[k]=$(k).value);localStorage.setItem('cerrRA',JSON.stringify(s))}catch(e){}};
+
+$('col').innerHTML=COL.map(([n,h])=>`<button type="button" title="${n}" aria-label="${n}" data-h="${h}" style="background:${h}"></button>`).join('');
+const markCol=()=>$('col').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===col));
+$('col').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;col=b.dataset.h;markCol();upd()});
+markCol();
+
+const hex=h=>[1,3,5].map(i=>Math.pow(parseInt(h.substr(i,2),16)/255,2.2));
+
+/* ---- Cerramiento 3D: mismas medidas que el artefacto (cm) ---- */
+const OH=2.18,FIJO=[743,717,720],PUERTA=[742,726,712];
+const Fo=w=>({w}),Po=(bis,w=75.8)=>({w,bis});
+const OBRA=[
+ [89.4,0,301.9,0,[Fo(60.3),Fo(75.8),Fo(75.8)]],
+ [306.9,0,637.3,0,[Fo(70.8),Fo(75.8),Po('der'),Fo(75.8),Fo(31)]],
+ [0,-0.3,0,275.4,[Fo(1),Fo(1),Fo(1),Fo(1)]],
+ [304.4,2.5,304.4,214,[Fo(1),Fo(1),Fo(1)]],
+ [2.3,280,608.4,280,[Fo(73.4),Fo(75.8),Po('der'),Fo(75.8),Fo(75.8),Po('izq'),Fo(75.8),Fo(75.8)]],
+ [85,390,321.7,390,[Fo(57.2),Fo(75.8),Po('der'),Fo(27)]],
+ [326.3,390,326.3,676.9,[Fo(1),Fo(1),Fo(1),Fo(1)]]];
+const TUBOS=[[304.4,0,5],[0,277.7,4.6],[324,390,4.6]];
+function hojaO(B,x0,L,rows,o={}){
+  const w=o.w||.04,t=o.t||.025,hh=o.h||OH,y0=o.y0||0,d=o.d||.045,k=hh/rows.reduce((s,r)=>s+r,0);
+  B(x0+w/2,y0+hh/2,0,w,hh,d);B(x0+L-w/2,y0+hh/2,0,w,hh,d);
+  B(x0+L/2,y0+w/2,0,L,w,d);B(x0+L/2,y0+hh-w/2,0,L,w,d);
+  let y=0;
+  rows.forEach((r,i)=>{const h=r*k;if(i>0)B(x0+L/2,y0+y,0,L-2*w,t,d*.9);
+    const ba=i?t/2:w,al=i===rows.length-1?w:t/2;
+    B(x0+L/2,y0+y+ba+(h-ba-al)/2,0,L-2*w,h-ba-al,.006,1);y+=h});
+}
+function tramoO(P,[x1,z1,x2,z2,panos],local){
+  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz),u=.3,th=local?0:-Math.atan2(dz,dx),c=Math.cos(th),s=Math.sin(th);
+  const ox=local?0:x1/100,oz=local?0:z1/100,sw=Math.abs(s)>.5;
+  const B=(x,y,z,w,h,d,m=0)=>P.push({x:ox+x*c+z*s,y,z:oz-x*s+z*c,w:sw?d:w,h,d:sw?w:d,m});
+  const tot=panos.reduce((a,p)=>a+p.w,0),k=(len-u*(panos.length-1))/tot;
+  let x=0;
+  panos.forEach(p=>{
+    const L=p.w*k/100;
+    if(p.bis){
+      const Wm=.035,lz=.003,Lh=L-2*Wm-2*lz,Hh=OH-Wm-lz-.008,x0=x+Wm+lz,der=p.bis==='der';
+      B(x+Wm/2,OH/2,0,Wm,OH,.045);B(x+L-Wm/2,OH/2,0,Wm,OH,.045);B(x+L/2,OH-Wm/2,0,L,Wm,.045);
+      hojaO(B,x0,Lh,PUERTA,{w:.06,t:.06,h:Hh,y0:.008,d:.05});
+      const xm=der?x0+.03:x0+Lh-.03,sm=der?1:-1;
+      [1,-1].forEach(f=>{B(xm,1,f*.035,.035,.035,.02,2);B(xm+sm*.055,1,f*.05,.13,.018,.018,2)});
+    }else hojaO(B,x,L,FIJO);
+    x+=L+u/100;
+  });
+  return len;
+}
+
+/* ---- geometría: lista de cajas {x,y,z,w,h,d,m} en metros; m 0=aluminio 1=vidrio 2=manija ---- */
+function piezas(){
+  const tp=$('tipo').value;
+  if(tp==='obra'){const P=[];OBRA.forEach(t=>tramoO(P,t));TUBOS.forEach(([x,z,s])=>P.push({x:x/100,y:OH/2,z:z/100,w:s/100,h:OH,d:s/100,m:0}));return{P,txt:'Cerramiento completo · alto 2180'}}
+  if(tp[0]==='t'){const P=[],i=+tp[1],len=tramoO(P,OBRA[i],true);return{P,txt:`T${i+1} · ${String(Math.round(len*10)/10).replace('.',',')} cm × 2180`}}
+  const W=Math.max(.3,+$('an').value/1000||1.5),H=Math.max(.3,+$('al').value/1000||1.1),t=$('tipo').value;
+  const P=[],F=.045,FD=.07;
+  const box=(x,y,z,w,h,d,m=0)=>P.push({x,y,z,w,h,d,m});
+  // marco
+  box(0,H-F/2,0,W,F,FD);box(0,F/2,0,W,F,FD);
+  box(-W/2+F/2,H/2,0,F,H-2*F,FD);box(W/2-F/2,H/2,0,F,H-2*F,FD);
+  const iw=W-2*F,ih=H-2*F,x0=-W/2+F,y0=F;
+  const hoja=(cx,w,z,zoc,man)=>{ // hoja con su vidrio
+    const h=ih,p=.04,d=.025;
+    box(cx,y0+h-p/2,z,w,p,d);box(cx,y0+zoc/2,z,w,zoc,d);
+    box(cx-w/2+p/2,y0+h/2,z,p,h,d);box(cx+w/2-p/2,y0+h/2,z,p,h,d);
+    box(cx,y0+zoc+(h-p-zoc)/2,z,w-2*p,h-p-zoc,.006,1);
+    if(man)box(cx+man*(w/2-p/2),y0+h*.47,z+man*0+.03,.018,.14,.02);
+  };
+  if(t==='fijo'){
+    const n=Math.min(6,Math.max(1,Math.round(+$('np').value||1))),pw=iw/n;
+    for(let i=0;i<n;i++)box(x0+pw*i+pw/2,y0+ih/2,0,pw,ih,.006,1);
+    for(let i=1;i<n;i++)box(x0+pw*i,y0+ih/2,0,.04,ih,.05);
+  }else if(t==='puerta'){
+    hoja(0,iw,0,Math.min(.12,ih*.1),1);
+  }else{
+    const n=+t[1],ov=.04,hw=(iw+(n-1)*ov)/n;
+    for(let i=0;i<n;i++){
+      const cx=x0+hw/2+i*(hw-ov),z=(i%2?-1:1)*.015;
+      const man=i===0?-1:i===n-1?1:0;
+      hoja(cx,hw,z,.04,man);
+    }
+  }
+  return{P,txt:`${Math.round(W*1000)} × ${Math.round(H*1000)} mm`};
+}
+
+/* ---- escritor GLB mínimo ---- */
+const CORN=i=>[(i&1)-.5,((i>>1)&1)-.5,((i>>2)&1)-.5];
+const CARAS=[[[1,0,0],[1,3,7,5]],[[-1,0,0],[0,2,6,4]],[[0,1,0],[2,3,7,6]],[[0,-1,0],[0,1,5,4]],[[0,0,1],[4,5,7,6]],[[0,0,-1],[0,1,3,2]]];
+function glb(P){
+  const grupos=[[],[],[]];P.forEach(p=>grupos[p.m].push(p));
+  const bin=[],views=[],acc=[],prims=[];let off=0;
+  const add=(arr,target)=>{const b=new Uint8Array(arr.buffer);bin.push(b);views.push({buffer:0,byteOffset:off,byteLength:b.length,target});off+=b.length;return views.length-1};
+  grupos.forEach((g,m)=>{
+    if(!g.length)return;
+    const pos=[],nor=[],idx=[];
+    g.forEach(p=>CARAS.forEach(([n,q])=>{
+      const b=pos.length/3;
+      q.forEach(i=>{const c=CORN(i);pos.push(p.x+c[0]*p.w,p.y+c[1]*p.h,p.z+c[2]*p.d);nor.push(...n)});
+      idx.push(b,b+1,b+2,b,b+2,b+3);
+    }));
+    const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+    for(let i=0;i<pos.length;i++){mn[i%3]=Math.min(mn[i%3],pos[i]);mx[i%3]=Math.max(mx[i%3],pos[i])}
+    const vp=add(new Float32Array(pos),34962),vn=add(new Float32Array(nor),34962),vi=add(new Uint32Array(idx),34963);
+    acc.push({bufferView:vp,componentType:5126,count:pos.length/3,type:'VEC3',min:mn,max:mx});
+    acc.push({bufferView:vn,componentType:5126,count:nor.length/3,type:'VEC3'});
+    acc.push({bufferView:vi,componentType:5125,count:idx.length,type:'SCALAR'});
+    prims.push({attributes:{POSITION:acc.length-3,NORMAL:acc.length-2},indices:acc.length-1,material:m});
+  });
+  const v=VID[$('vid').value];
+  const json={asset:{version:'2.0',generator:'Cerramiento RA'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],meshes:[{primitives:prims}],
+    materials:[{pbrMetallicRoughness:{baseColorFactor:[...hex(col),1],metallicFactor:.55,roughnessFactor:.45},doubleSided:true},
+               {pbrMetallicRoughness:{baseColorFactor:[v[0],v[1],v[2],v[3]],metallicFactor:0,roughnessFactor:v[4]},alphaMode:'BLEND',doubleSided:true},
+               {pbrMetallicRoughness:{baseColorFactor:[.55,.58,.62,1],metallicFactor:.8,roughnessFactor:.3}}],
+    accessors:acc,bufferViews:views,buffers:[{byteLength:off}]};
+  let js=new TextEncoder().encode(JSON.stringify(json));
+  const jl=Math.ceil(js.length/4)*4,bl=Math.ceil(off/4)*4;
+  const out=new Uint8Array(12+8+jl+8+bl),dv=new DataView(out.buffer);
+  dv.setUint32(0,0x46546C67,true);dv.setUint32(4,2,true);dv.setUint32(8,out.length,true);
+  dv.setUint32(12,jl,true);dv.setUint32(16,0x4E4F534A,true);out.fill(32,20,20+jl);out.set(js,20);
+  let p=20+jl;dv.setUint32(p,bl,true);dv.setUint32(p+4,0x004E4942,true);p+=8;
+  bin.forEach(b=>{out.set(b,p);p+=b.length});
+  return out;
+}
+
+function upd(){
+  clearTimeout(tm);tm=setTimeout(()=>{
+    const {P,txt}=piezas();
+    let a=1e9,b=-1e9,c=1e9,d=-1e9,e=1e9;
+    P.forEach(p=>{a=Math.min(a,p.x-p.w/2);b=Math.max(b,p.x+p.w/2);c=Math.min(c,p.z-p.d/2);d=Math.max(d,p.z+p.d/2);e=Math.min(e,p.y-p.h/2)});
+    const cx=(a+b)/2,cz=(c+d)/2;P.forEach(p=>{p.x-=cx;p.z-=cz;p.y-=e});
+    const blob=new Blob([glb(P)],{type:'model/gltf-binary'});
+    if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);
+    mv.src=url;mv.arPlacement=$('pl').value;mv.setAttribute('ar-placement',$('pl').value);
+    const tp=$('tipo').value,ob=tp==='obra'||tp[0]==='t';
+    $('np').disabled=tp!=='fijo';$('an').disabled=$('al').disabled=ob;
+    $('med').textContent=txt;
+    save();
+  },150);
+}
+keys.forEach(k=>$(k).addEventListener('input',upd));
+$('tipo').addEventListener('change',()=>{const tp=$('tipo').value;$('pl').value=tp==='obra'?'floor':'wall';upd()});
+mv.addEventListener('ar-status',e=>{
+  if(e.detail.status==='failed')$('st').textContent='No se pudo abrir la realidad aumentada en este celular o navegador. Abrí la página en Chrome (no dentro de una app) en un Android con ARCore.';
+  else if(e.detail.status==='session-started')$('st').textContent='Mové el celular despacio frente a la pared hasta que aparezca la abertura; tocá la pared para ubicarla.';
+});
+customElements.whenDefined('model-viewer').then(()=>setTimeout(()=>{
+  if(!mv.canActivateAR)$('st').textContent='Vista 3D lista. La realidad aumentada no está disponible acá: abrí esta página en Chrome en un Android compatible con ARCore.';
+},1200));
+upd();
+}
+</script>
+</body>
+</html>
