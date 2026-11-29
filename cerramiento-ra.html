@@ -81,6 +81,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
     </select>
   </label>
 </div>
+<p><button id="test" type="button" style="font:600 15px Barlow,sans-serif;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px">Probar cámara RA</button></p>
 <p class="tip">La abertura aparece a tamaño real. En pared lisa y blanca al celular le cuesta detectarla: probá con buena luz, moviendo el celular despacio, o elegí «Piso» y apoyala contra la pared. La realidad aumentada necesita Chrome en un Android compatible con ARCore.</p>
 </main>
 <script>
@@ -250,6 +251,11 @@ customElements.whenDefined('model-viewer').then(()=>setTimeout(()=>{
 const AI=window.AppInventor;
 if(AI){$('rapp').hidden=false;$('arb').style.display='none';
   $('rapp').addEventListener('click',()=>{const s={col};keys.forEach(k=>s[k]=$(k).value);AI.setWebViewString('RA|https://ariasaluminiobar12-cpu.github.io/cerramiento-ra.html?c='+encodeURIComponent(JSON.stringify(s)))});}
+$('test').addEventListener('click',async()=>{const d=t=>{$('st').textContent=t};
+  if(!navigator.xr){d('Prueba: no hay WebXR.');return}
+  try{const ses=await navigator.xr.requestSession('immersive-ar',{optionalFeatures:['hit-test','dom-overlay'],domOverlay:{root:document.body}});
+    d('Prueba: la cámara RA abrió bien.');setTimeout(()=>ses.end(),2500);}
+  catch(e){d('Prueba: error '+(e.name||'')+': '+(e.message||e));}});
 upd();
 }
 </script>
