@@ -33,7 +33,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
 .sw button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
 .sw button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
 .seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif}.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-.fw{position:relative;border-radius:14px;overflow:hidden;background:#2a2f33;min-height:240px}#fc{display:block;width:100%;height:auto;touch-action:none}#fvacio{position:absolute;inset:0;display:grid;place-items:center;color:#cfd5d8;padding:20px;text-align:center;font-weight:600}
+.fw{position:relative;border-radius:14px;overflow:hidden;background:#2a2f33;min-height:240px}#fc{display:block;width:100%;height:auto;touch-action:none}#fvacio[hidden]{display:none}#fvacio{position:absolute;inset:0;display:grid;place-items:center;color:#cfd5d8;padding:20px;text-align:center;font-weight:600}
 .fbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.btn{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 #shov{position:fixed;inset:0;background:#000;display:grid;place-items:center;z-index:9}#shov[hidden]{display:none}#shov img{max-width:100%;max-height:100%}
 .tip{font-size:14px;color:var(--mut);margin:14px 2px}
@@ -304,7 +304,7 @@ function homo(P){const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=P,dx1=x1-x2,dx2=x3-x2,dy
   const g=den?(sx*dy2-dx2*sy)/den:0,h=den?(dx1*sy-sx*dy1)/den:0;
   const a=x1-x0+g*x1,b=x3-x0+h*x3,d=y1-y0+g*y1,e=y3-y0+h*y3;
   return(u,v)=>{const w=g*u+h*v+1;return[(a*u+b*v+x0)/w,(d*u+e*v+y0)/w]}}
-function tri(src,s,d){const[x0,y0,x1,y1,x2,y2]=s,[u0,v0,u1,v1,u2,v2]=d,den=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);if(!den)return;
+function tri(fx,src,s,d){const[x0,y0,x1,y1,x2,y2]=s,[u0,v0,u1,v1,u2,v2]=d,den=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);if(!den)return;
   const a=((u1-u0)*(y2-y0)-(u2-u0)*(y1-y0))/den,b=((v1-v0)*(y2-y0)-(v2-v0)*(y1-y0))/den,c=((u2-u0)*(x1-x0)-(u1-u0)*(x2-x0))/den,dd=((v2-v0)*(x1-x0)-(v1-v0)*(x2-x0))/den;
   const cx=(u0+u1+u2)/3,cy=(v0+v1+v2)/3,ex=(px,py)=>{const l=Math.hypot(px-cx,py-cy)||1;return[px+(px-cx)/l*.8,py+(py-cy)/l*.8]};
   fx.save();fx.beginPath();fx.moveTo(...ex(u0,v0));fx.lineTo(...ex(u1,v1));fx.lineTo(...ex(u2,v2));fx.closePath();fx.clip();
@@ -319,8 +319,10 @@ function drawFoto(handles){
   const P=Q.map(([a,b])=>[a*fc.width,b*fc.height]);
   if(!e){$('st').textContent='Para la foto elegí una abertura o un tramo (T1 a T7), no el cerramiento completo.'}
   else{const src=pintaElev(e),sw=src.width,sh=src.height,M=homo(P),N=14;
+    const L=document.createElement('canvas');L.width=fc.width;L.height=fc.height;const lx=L.getContext('2d');lx.globalCompositeOperation='copy';
     for(let i=0;i<N;i++)for(let j=0;j<N;j++){const u0=i/N,u1=(i+1)/N,v0=j/N,v1=(j+1)/N,A=M(u0,v0),B=M(u1,v0),C=M(u1,v1),D=M(u0,v1);
-      tri(src,[u0*sw,v0*sh,u1*sw,v0*sh,u1*sw,v1*sh],[...A,...B,...C]);tri(src,[u0*sw,v0*sh,u1*sw,v1*sh,u0*sw,v1*sh],[...A,...C,...D])}
+      tri(lx,src,[u0*sw,v0*sh,u1*sw,v0*sh,u1*sw,v1*sh],[...A,...B,...C]);tri(lx,src,[u0*sw,v0*sh,u1*sw,v1*sh,u0*sw,v1*sh],[...A,...C,...D])}
+    fx.drawImage(L,0,0);
     $('st').textContent='Arrastrá los 4 puntos a las esquinas del vano. Tocá dentro para mover todo.'}
   if(handles){const r=Math.max(10,fc.width/55);fx.setLineDash([r*.6,r*.5]);fx.lineWidth=Math.max(2,r/5);fx.strokeStyle='#fff';fx.beginPath();P.forEach((p,i)=>i?fx.lineTo(...p):fx.moveTo(...p));fx.closePath();fx.stroke();fx.setLineDash([]);
     P.forEach(p=>{fx.beginPath();fx.arc(p[0],p[1],r,0,7);fx.fillStyle='rgba(255,255,255,.9)';fx.fill();fx.lineWidth=r/3;fx.strokeStyle='#1f8a70';fx.stroke()})}
