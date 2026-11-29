@@ -40,7 +40,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
 <h1>Cerramiento en tu pared</h1>
 <div class="vw">
   <model-viewer id="mv" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1.1"
-    ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="wall" environment-image="neutral" alt="Cerramiento 3D">
+    ar ar-modes="webxr" ar-scale="fixed" ar-placement="wall" environment-image="neutral" alt="Cerramiento 3D">
     <button id="arb" slot="ar-button">Ver en mi pared</button>
   </model-viewer>
   <button id="rapp" hidden>Ver en mi pared</button>
@@ -236,10 +236,14 @@ function upd(){
 keys.forEach(k=>$(k).addEventListener('input',upd));
 $('tipo').addEventListener('change',()=>{const tp=$('tipo').value;$('pl').value=tp==='obra'?'floor':'wall';upd()});
 mv.addEventListener('ar-status',e=>{
-  if(e.detail.status==='failed')$('st').textContent='No se pudo abrir la realidad aumentada en este celular o navegador. Abrí la página en Chrome (no dentro de una app) en un Android con ARCore.';
+  if(e.detail.status==='failed')$('st').textContent='Falló la sesión de RA ('+(e.detail.reason||'sin detalle')+'). No se pudo abrir la realidad aumentada en este celular o navegador. Abrí la página en Chrome (no dentro de una app) en un Android con ARCore.';
   else if(e.detail.status==='session-started')$('st').textContent='Mové el celular despacio frente a la pared hasta que aparezca la abertura; tocá la pared para ubicarla.';
 });
 customElements.whenDefined('model-viewer').then(()=>setTimeout(()=>{
+  if(!window.AppInventor){const d=t=>{$('st').textContent=t};
+    if(!navigator.xr)d('Diagnóstico: este navegador no tiene WebXR (realidad aumentada web).');
+    else navigator.xr.isSessionSupported('immersive-ar').then(ok=>d(ok?'Diagnóstico: RA disponible. Tocá «Ver en mi pared».':'Diagnóstico: WebXR existe pero la RA no está soportada (revisá «Servicios de Google Play para RA»).')).catch(e=>d('Diagnóstico: error WebXR: '+e.message));
+    return}
   if(window.AppInventor)$('st').textContent='Tocá «Ver en mi pared» para abrir la cámara en Chrome.';
   else if(!mv.canActivateAR)$('st').textContent='Vista 3D lista. La realidad aumentada no está disponible acá: abrí esta página en Chrome en un Android compatible con ARCore.';
 },1200));
