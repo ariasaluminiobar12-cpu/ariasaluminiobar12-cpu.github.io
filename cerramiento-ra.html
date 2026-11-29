@@ -300,29 +300,39 @@ function pintaElev(e){
     else{x.fillStyle='#a3a8ad';x.fillRect(a,b,w,h)}});
   return c;
 }
-function homo(P){const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=P,dx1=x1-x2,dx2=x3-x2,dy1=y1-y2,dy2=y3-y2,sx=x0-x1+x2-x3,sy=y0-y1+y2-y3,den=dx1*dy2-dx2*dy1;
+function homoM(P){const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=P,dx1=x1-x2,dx2=x3-x2,dy1=y1-y2,dy2=y3-y2,sx=x0-x1+x2-x3,sy=y0-y1+y2-y3,den=dx1*dy2-dx2*dy1;
   const g=den?(sx*dy2-dx2*sy)/den:0,h=den?(dx1*sy-sx*dy1)/den:0;
-  const a=x1-x0+g*x1,b=x3-x0+h*x3,d=y1-y0+g*y1,e=y3-y0+h*y3;
-  return(u,v)=>{const w=g*u+h*v+1;return[(a*u+b*v+x0)/w,(d*u+e*v+y0)/w]}}
-function tri(fx,src,s,d){const[x0,y0,x1,y1,x2,y2]=s,[u0,v0,u1,v1,u2,v2]=d,den=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);if(!den)return;
-  const a=((u1-u0)*(y2-y0)-(u2-u0)*(y1-y0))/den,b=((v1-v0)*(y2-y0)-(v2-v0)*(y1-y0))/den,c=((u2-u0)*(x1-x0)-(u1-u0)*(x2-x0))/den,dd=((v2-v0)*(x1-x0)-(v1-v0)*(x2-x0))/den;
-  const cx=(u0+u1+u2)/3,cy=(v0+v1+v2)/3,ex=(px,py)=>{const l=Math.hypot(px-cx,py-cy)||1;return[px+(px-cx)/l*.8,py+(py-cy)/l*.8]};
-  fx.save();fx.beginPath();fx.moveTo(...ex(u0,v0));fx.lineTo(...ex(u1,v1));fx.lineTo(...ex(u2,v2));fx.closePath();fx.clip();
-  fx.transform(a,b,c,dd,u0-a*x0-c*y0,v0-b*x0-dd*y0);fx.drawImage(src,0,0);fx.restore()}
+  return[x1-x0+g*x1,x3-x0+h*x3,x0,y1-y0+g*y1,y3-y0+h*y3,y0,g,h,1]}
+function inv3(m){const[a,b,c,d,e,f,g,h,i]=m,A=e*i-f*h,B=-(d*i-f*g),C=d*h-e*g,det=a*A+b*B+c*C;
+  return[A/det,-(b*i-c*h)/det,(b*f-c*e)/det,B/det,(a*i-c*g)/det,-(a*f-c*d)/det,C/det,-(a*h-b*g)/det,(a*e-b*d)/det]}
+function warp(src,P){
+  const W=fc.width,H=fc.height,sw=src.width,sh=src.height,S=src.getContext('2d').getImageData(0,0,sw,sh).data;
+  const bx=Math.max(0,Math.floor(Math.min(...P.map(p=>p[0])))),by=Math.max(0,Math.floor(Math.min(...P.map(p=>p[1])))),
+        ex=Math.min(W,Math.ceil(Math.max(...P.map(p=>p[0])))),ey=Math.min(H,Math.ceil(Math.max(...P.map(p=>p[1]))));
+  const bw=ex-bx,bh=ey-by;if(bw<=0||bh<=0)return;
+  const n=inv3(homoM(P)),Dm=fx.getImageData(bx,by,bw,bh),D=Dm.data;
+  for(let y=0;y<bh;y++){const py=by+y+.5;
+    for(let x=0;x<bw;x++){const px=bx+x+.5,w=n[6]*px+n[7]*py+n[8],u=(n[0]*px+n[1]*py+n[2])/w,v=(n[3]*px+n[4]*py+n[5])/w;
+      if(u<0||u>1||v<0||v>1)continue;
+      let fxs=u*sw-.5,fys=v*sh-.5;if(fxs<0)fxs=0;if(fys<0)fys=0;if(fxs>sw-1)fxs=sw-1;if(fys>sh-1)fys=sh-1;
+      const x0=fxs|0,y0=fys|0,x1=Math.min(x0+1,sw-1),y1=Math.min(y0+1,sh-1),tx=fxs-x0,ty=fys-y0;
+      const i00=(y0*sw+x0)*4,i10=(y0*sw+x1)*4,i01=(y1*sw+x0)*4,i11=(y1*sw+x1)*4,k=(y*bw+x)*4;
+      const w00=(1-tx)*(1-ty),w10=tx*(1-ty),w01=(1-tx)*ty,w11=tx*ty;
+      const sa=(S[i00+3]*w00+S[i10+3]*w10+S[i01+3]*w01+S[i11+3]*w11);if(sa<1)continue;
+      const a=sa/255;
+      for(let c=0;c<3;c++){const sc=(S[i00+c]*S[i00+3]*w00+S[i10+c]*S[i10+3]*w10+S[i01+c]*S[i01+3]*w01+S[i11+c]*S[i11+3]*w11)/sa;
+        D[k+c]=D[k+c]*(1-a)+sc*a}}}
+  fx.putImageData(Dm,bx,by)}
 function initQ(e){const W=fc.width,H=fc.height;let w=W*.5,h=e?w*e.H/e.W:w*.7;if(h>H*.7){h=H*.7;w=e?h*e.W/e.H:h}
   const x=(W-w)/2,y=(H-h)/2;Q=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([a,b])=>[a/W,b/H])}
 function drawFoto(handles){
   $('fvacio').hidden=!!img;if(!img){fc.width=800;fc.height=600;fx.clearRect(0,0,800,600);return}
-  const sc=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));fc.width=Math.round(img.naturalWidth*sc);fc.height=Math.round(img.naturalHeight*sc);
+  const sc=Math.min(1,1280/Math.max(img.naturalWidth,img.naturalHeight));fc.width=Math.round(img.naturalWidth*sc);fc.height=Math.round(img.naturalHeight*sc);
   fx.drawImage(img,0,0,fc.width,fc.height);
   const e=elev();if(!Q)initQ(e);
   const P=Q.map(([a,b])=>[a*fc.width,b*fc.height]);
   if(!e){$('st').textContent='Para la foto elegí una abertura o un tramo (T1 a T7), no el cerramiento completo.'}
-  else{const src=pintaElev(e),sw=src.width,sh=src.height,M=homo(P),N=14;
-    const L=document.createElement('canvas');L.width=fc.width;L.height=fc.height;const lx=L.getContext('2d');lx.globalCompositeOperation='copy';
-    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const u0=i/N,u1=(i+1)/N,v0=j/N,v1=(j+1)/N,A=M(u0,v0),B=M(u1,v0),C=M(u1,v1),D=M(u0,v1);
-      tri(lx,src,[u0*sw,v0*sh,u1*sw,v0*sh,u1*sw,v1*sh],[...A,...B,...C]);tri(lx,src,[u0*sw,v0*sh,u1*sw,v1*sh,u0*sw,v1*sh],[...A,...C,...D])}
-    fx.drawImage(L,0,0);
+  else{warp(pintaElev(e),P);
     $('st').textContent='Arrastrá los 4 puntos a las esquinas del vano. Tocá dentro para mover todo.'}
   if(handles){const r=Math.max(10,fc.width/55);fx.setLineDash([r*.6,r*.5]);fx.lineWidth=Math.max(2,r/5);fx.strokeStyle='#fff';fx.beginPath();P.forEach((p,i)=>i?fx.lineTo(...p):fx.moveTo(...p));fx.closePath();fx.stroke();fx.setLineDash([]);
     P.forEach(p=>{fx.beginPath();fx.arc(p[0],p[1],r,0,7);fx.fillStyle='rgba(255,255,255,.9)';fx.fill();fx.lineWidth=r/3;fx.strokeStyle='#1f8a70';fx.stroke()})}
