@@ -21,7 +21,7 @@ main{max-width:760px;margin:0 auto;padding:16px}
 h1{font-size:30px;line-height:1.05;margin:4px 0 12px}
 .vw{position:relative;height:min(62vh,520px);border-radius:14px;overflow:hidden;background:linear-gradient(#cfd5d8,#9aa3a8)}
 model-viewer{width:100%;height:100%;--poster-color:transparent}
-#arb{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--acc);color:#fff;border:0;border-radius:999px;padding:12px 22px;font:700 17px Barlow,sans-serif;box-shadow:0 4px 14px #0005}
+#arb,#rapp{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--acc);color:#fff;border:0;border-radius:999px;padding:12px 22px;font:700 17px Barlow,sans-serif;box-shadow:0 4px 14px #0005}
 .med{position:absolute;left:12px;top:10px;background:#000a;color:#fff;border-radius:8px;padding:4px 10px;font-weight:600}
 #st{margin:10px 2px;color:var(--mut);font-size:15px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -43,6 +43,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
     ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="wall" environment-image="neutral" alt="Cerramiento 3D">
     <button id="arb" slot="ar-button">Ver en mi pared</button>
   </model-viewer>
+  <button id="rapp" hidden>Ver en mi pared</button>
   <div class="med" id="med"></div>
 </div>
 <p id="st">Ajustá las medidas y tocá «Ver en mi pared».</p>
@@ -91,7 +92,7 @@ const mv=$('mv');let col='#1d1e20',url=null,tm=0;
 
 /* guardar / recuperar */
 const keys=['tipo','an','al','np','pl','vid'];
-try{const s=JSON.parse(localStorage.getItem('cerrRA')||'{}');keys.forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.col)col=s.col}catch(e){}
+try{const q=new URLSearchParams(location.search).get('c');const s=JSON.parse(q||localStorage.getItem('cerrRA')||'{}');keys.forEach(k=>{if(s[k]!=null)$(k).value=s[k]});if(s.col)col=s.col}catch(e){}
 const save=()=>{try{const s={col};keys.forEach(k=>s[k]=$(k).value);localStorage.setItem('cerrRA',JSON.stringify(s))}catch(e){}};
 
 $('col').innerHTML=COL.map(([n,h])=>`<button type="button" title="${n}" aria-label="${n}" data-h="${h}" style="background:${h}"></button>`).join('');
@@ -239,8 +240,12 @@ mv.addEventListener('ar-status',e=>{
   else if(e.detail.status==='session-started')$('st').textContent='Mové el celular despacio frente a la pared hasta que aparezca la abertura; tocá la pared para ubicarla.';
 });
 customElements.whenDefined('model-viewer').then(()=>setTimeout(()=>{
-  if(!mv.canActivateAR)$('st').textContent='Vista 3D lista. La realidad aumentada no está disponible acá: abrí esta página en Chrome en un Android compatible con ARCore.';
+  if(window.AppInventor)$('st').textContent='Tocá «Ver en mi pared» para abrir la cámara en Chrome.';
+  else if(!mv.canActivateAR)$('st').textContent='Vista 3D lista. La realidad aumentada no está disponible acá: abrí esta página en Chrome en un Android compatible con ARCore.';
 },1200));
+const AI=window.AppInventor;
+if(AI){$('rapp').hidden=false;$('arb').style.display='none';
+  $('rapp').addEventListener('click',()=>{const s={col};keys.forEach(k=>s[k]=$(k).value);AI.setWebViewString('RA|https://ariasaluminiobar12-cpu.github.io/cerramiento-ra.html?c='+encodeURIComponent(JSON.stringify(s)))});}
 upd();
 }
 </script>
