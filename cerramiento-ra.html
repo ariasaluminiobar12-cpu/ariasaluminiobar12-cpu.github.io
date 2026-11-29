@@ -19,7 +19,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 main{max-width:760px;margin:0 auto;padding:16px}
 h1{font-size:30px;line-height:1.05;margin:4px 0 12px}
-.vw{position:relative;height:min(62vh,520px);border-radius:14px;overflow:hidden;background:linear-gradient(#cfd5d8,#9aa3a8)}
+.vw[hidden]{display:none}.vw{position:relative;height:min(62vh,520px);border-radius:14px;overflow:hidden;background:linear-gradient(#cfd5d8,#9aa3a8)}
 model-viewer{width:100%;height:100%;--poster-color:transparent}
 #arb,#rapp{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--acc);color:#fff;border:0;border-radius:999px;padding:12px 22px;font:700 17px Barlow,sans-serif;box-shadow:0 4px 14px #0005}
 .med{position:absolute;left:12px;top:10px;background:#000a;color:#fff;border-radius:8px;padding:4px 10px;font-weight:600}
@@ -32,12 +32,22 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
 .sw{display:flex;flex-wrap:wrap;gap:8px}
 .sw button{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);cursor:pointer}
 .sw button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif}.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.fw{position:relative;border-radius:14px;overflow:hidden;background:#2a2f33;min-height:240px}#fc{display:block;width:100%;height:auto;touch-action:none}#fvacio{position:absolute;inset:0;display:grid;place-items:center;color:#cfd5d8;padding:20px;text-align:center;font-weight:600}
+.fbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.btn{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+#shov{position:fixed;inset:0;background:#000;display:grid;place-items:center;z-index:9}#shov[hidden]{display:none}#shov img{max-width:100%;max-height:100%}
 .tip{font-size:14px;color:var(--mut);margin:14px 2px}
 </style>
 </head>
 <body>
 <main>
 <h1>Cerramiento en tu pared</h1>
+<div class="seg"><button id="m3d" type="button" aria-pressed="true">3D / RA</button><button id="mfoto" type="button" aria-pressed="false">Foto de la pared</button></div>
+<section id="foto" hidden>
+  <div class="fw"><canvas id="fc" width="800" height="600"></canvas><div id="fvacio">Elegí o sacá una foto del vano</div></div>
+  <div class="fbar"><label class="btn">Elegir foto<input id="fin" type="file" accept="image/*" hidden></label><button id="frst" type="button" class="btn">Reiniciar esquinas</button><button id="fsh" type="button" class="btn pri">Compartir</button></div>
+</section>
+<div id="shov" hidden><img id="shimg" alt="Abertura en la foto"></div>
 <div class="vw">
   <model-viewer id="mv" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1.1"
     ar ar-modes="webxr" ar-scale="fixed" ar-placement="wall" environment-image="neutral" alt="Cerramiento 3D">
@@ -81,7 +91,7 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outli
     </select>
   </label>
 </div>
-<p><button id="test" type="button" style="font:600 15px Barlow,sans-serif;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px">Probar cámara RA</button></p>
+<p id="testp"><button id="test" type="button" style="font:600 15px Barlow,sans-serif;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px">Probar cámara RA</button></p>
 <p class="tip">La abertura aparece a tamaño real. En pared lisa y blanca al celular le cuesta detectarla: probá con buena luz, moviendo el celular despacio, o elegí «Piso» y apoyala contra la pared. La realidad aumentada necesita Chrome en un Android compatible con ARCore.</p>
 </main>
 <script>
@@ -232,6 +242,7 @@ function upd(){
     $('np').disabled=tp!=='fijo';$('an').disabled=$('al').disabled=ob;
     $('med').textContent=txt;
     save();
+    if(modo==='foto')drawFoto(true);
   },150);
 }
 keys.forEach(k=>$(k).addEventListener('input',upd));
@@ -248,6 +259,96 @@ customElements.whenDefined('model-viewer').then(()=>setTimeout(()=>{
   if(window.AppInventor)$('st').textContent='Tocá «Ver en mi pared» para abrir la cámara en Chrome.';
   else if(!mv.canActivateAR)$('st').textContent='Vista 3D lista. La realidad aumentada no está disponible acá: abrí esta página en Chrome en un Android compatible con ARCore.';
 },1200));
+
+/* ---- modo foto: abertura dibujada en perspectiva sobre la foto del vano ---- */
+let modo='3d',img=null,Q=null,drag=-1,last=null;
+const fc=$('fc'),fx=fc.getContext('2d');
+const VG={t:'rgba(190,220,232,.35)',e:'rgba(235,240,242,.82)',g:'rgba(55,62,68,.6)',b:'rgba(120,85,50,.58)'};
+function elev(){
+  const tp=$('tipo').value,ops=[];
+  const al=(x,y,w,h)=>ops.push(['a',x,y,w,h]),vi=(x,y,w,h)=>ops.push(['v',x,y,w,h]),man=(x,y,w,h)=>ops.push(['m',x,y,w,h]);
+  const marco=(x,y,w,h,p,sinU)=>{al(x,y,w,p);if(!sinU)al(x,y+h-p,w,p);al(x,y,p,h);al(x+w-p,y,p,h)};
+  const hojaR=(x,y,w,h,p,rows,tr)=>{vi(x+p/2,y+p/2,w-p,h-p);marco(x,y,w,h,p);
+    if(rows){const sm=rows.reduce((a,b)=>a+b,0);let acc=0;for(let i=1;i<rows.length;i++){acc+=rows[i-1];al(x+p,y+h-h*acc/sm-tr/2,w-2*p,tr)}}};
+  if(tp==='obra')return null;
+  if(tp[0]==='t'){
+    const [x1,z1,x2,z2,panos]=OBRA[+tp[1]],len=Math.hypot(x2-x1,z2-z1),H=OH*1000;
+    const tot=panos.reduce((a,p)=>a+p.w,0),k=(len-.3*(panos.length-1))/tot;let x=0;
+    panos.forEach(p=>{const w=p.w*k*10;
+      if(p.bis){const Wm=35;al(x,0,w,Wm);al(x,0,Wm,H);al(x+w-Wm,0,Wm,H);
+        const hx=x+Wm+3,hw=w-2*Wm-6,hh=H-Wm-11;hojaR(hx,Wm+3,hw,hh,60,PUERTA,60);
+        man(p.bis==='der'?hx+18:hx+hw-36,H*.5,18,150);}
+      else hojaR(x,0,w,H,40,FIJO,25);
+      x+=w+3});
+    return{W:len*10,H,ops};
+  }
+  const W=Math.max(300,+$('an').value||1500),H=Math.max(300,+$('al').value||1100),F=45;
+  if(tp==='fijo'){const n=Math.min(6,Math.max(1,Math.round(+$('np').value||1))),pw=(W-2*F)/n;
+    vi(F,F,W-2*F,H-2*F);for(let i=1;i<n;i++)al(F+pw*i-20,F,40,H-2*F);marco(0,0,W,H,F);}
+  else if(tp==='puerta'){hojaR(F,F,W-2*F,H-2*F,60,null);al(F+60,H-F-120,W-2*F-120,120);man(W-F-48,H*.5,18,150);marco(0,0,W,H,F);}
+  else{const n=+tp[1],iw=W-2*F,ov=40,hw=(iw+(n-1)*ov)/n,ord=[...Array(n).keys()].sort((a,b)=>(b%2)-(a%2));
+    ord.forEach(i=>{const x=F+i*(hw-ov);hojaR(x,F,hw,H-2*F,40,null);if(i===0)man(x+8,H*.45,14,120);if(i===n-1)man(x+hw-22,H*.45,14,120)});
+    marco(0,0,W,H,F);}
+  return{W,H,ops};
+}
+function pintaElev(e){
+  const k=1200/Math.max(e.W,e.H),c=document.createElement('canvas');c.width=Math.ceil(e.W*k);c.height=Math.ceil(e.H*k);
+  const x=c.getContext('2d'),vg=VG[$('vid').value];
+  e.ops.forEach(([t,a,b,w,h])=>{a*=k;b*=k;w*=k;h*=k;
+    if(t==='v'){x.fillStyle=vg;x.fillRect(a,b,w,h);const g=x.createLinearGradient(a,b,a+w,b+h);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.45,'rgba(255,255,255,.16)');g.addColorStop(.55,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(a,b,w,h)}
+    else if(t==='a'){x.fillStyle=col;x.fillRect(a,b,w,h);x.strokeStyle='rgba(255,255,255,.16)';x.lineWidth=Math.max(1,k*2);x.strokeRect(a+.5,b+.5,w-1,h-1)}
+    else{x.fillStyle='#a3a8ad';x.fillRect(a,b,w,h)}});
+  return c;
+}
+function homo(P){const[[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=P,dx1=x1-x2,dx2=x3-x2,dy1=y1-y2,dy2=y3-y2,sx=x0-x1+x2-x3,sy=y0-y1+y2-y3,den=dx1*dy2-dx2*dy1;
+  const g=den?(sx*dy2-dx2*sy)/den:0,h=den?(dx1*sy-sx*dy1)/den:0;
+  const a=x1-x0+g*x1,b=x3-x0+h*x3,d=y1-y0+g*y1,e=y3-y0+h*y3;
+  return(u,v)=>{const w=g*u+h*v+1;return[(a*u+b*v+x0)/w,(d*u+e*v+y0)/w]}}
+function tri(src,s,d){const[x0,y0,x1,y1,x2,y2]=s,[u0,v0,u1,v1,u2,v2]=d,den=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);if(!den)return;
+  const a=((u1-u0)*(y2-y0)-(u2-u0)*(y1-y0))/den,b=((v1-v0)*(y2-y0)-(v2-v0)*(y1-y0))/den,c=((u2-u0)*(x1-x0)-(u1-u0)*(x2-x0))/den,dd=((v2-v0)*(x1-x0)-(v1-v0)*(x2-x0))/den;
+  const cx=(u0+u1+u2)/3,cy=(v0+v1+v2)/3,ex=(px,py)=>{const l=Math.hypot(px-cx,py-cy)||1;return[px+(px-cx)/l*.8,py+(py-cy)/l*.8]};
+  fx.save();fx.beginPath();fx.moveTo(...ex(u0,v0));fx.lineTo(...ex(u1,v1));fx.lineTo(...ex(u2,v2));fx.closePath();fx.clip();
+  fx.transform(a,b,c,dd,u0-a*x0-c*y0,v0-b*x0-dd*y0);fx.drawImage(src,0,0);fx.restore()}
+function initQ(e){const W=fc.width,H=fc.height;let w=W*.5,h=e?w*e.H/e.W:w*.7;if(h>H*.7){h=H*.7;w=e?h*e.W/e.H:h}
+  const x=(W-w)/2,y=(H-h)/2;Q=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([a,b])=>[a/W,b/H])}
+function drawFoto(handles){
+  $('fvacio').hidden=!!img;if(!img){fc.width=800;fc.height=600;fx.clearRect(0,0,800,600);return}
+  const sc=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));fc.width=Math.round(img.naturalWidth*sc);fc.height=Math.round(img.naturalHeight*sc);
+  fx.drawImage(img,0,0,fc.width,fc.height);
+  const e=elev();if(!Q)initQ(e);
+  const P=Q.map(([a,b])=>[a*fc.width,b*fc.height]);
+  if(!e){$('st').textContent='Para la foto elegí una abertura o un tramo (T1 a T7), no el cerramiento completo.'}
+  else{const src=pintaElev(e),sw=src.width,sh=src.height,M=homo(P),N=14;
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const u0=i/N,u1=(i+1)/N,v0=j/N,v1=(j+1)/N,A=M(u0,v0),B=M(u1,v0),C=M(u1,v1),D=M(u0,v1);
+      tri(src,[u0*sw,v0*sh,u1*sw,v0*sh,u1*sw,v1*sh],[...A,...B,...C]);tri(src,[u0*sw,v0*sh,u1*sw,v1*sh,u0*sw,v1*sh],[...A,...C,...D])}
+    $('st').textContent='Arrastrá los 4 puntos a las esquinas del vano. Tocá dentro para mover todo.'}
+  if(handles){const r=Math.max(10,fc.width/55);fx.setLineDash([r*.6,r*.5]);fx.lineWidth=Math.max(2,r/5);fx.strokeStyle='#fff';fx.beginPath();P.forEach((p,i)=>i?fx.lineTo(...p):fx.moveTo(...p));fx.closePath();fx.stroke();fx.setLineDash([]);
+    P.forEach(p=>{fx.beginPath();fx.arc(p[0],p[1],r,0,7);fx.fillStyle='rgba(255,255,255,.9)';fx.fill();fx.lineWidth=r/3;fx.strokeStyle='#1f8a70';fx.stroke()})}
+}
+const pos=ev=>{const r=fc.getBoundingClientRect();return[(ev.clientX-r.left)*fc.width/r.width,(ev.clientY-r.top)*fc.height/r.height]};
+const inQ=(p,P)=>{let s=0;for(let i=0;i<4;i++){const a=P[i],b=P[(i+1)%4],c=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);if(c)s+=Math.sign(c)}return Math.abs(s)===4};
+fc.addEventListener('pointerdown',ev=>{if(!img||!Q)return;const p=pos(ev),P=Q.map(([a,b])=>[a*fc.width,b*fc.height]),lim=fc.width/12;
+  let best=-1,bd=1e9;P.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;best=i}});
+  drag=bd<lim?best:inQ(p,P)?4:-1;if(drag<0)return;last=p;fc.setPointerCapture(ev.pointerId);ev.preventDefault()});
+fc.addEventListener('pointermove',ev=>{if(drag<0)return;const p=pos(ev),dx=(p[0]-last[0])/fc.width,dy=(p[1]-last[1])/fc.height;last=p;
+  if(drag===4)Q=Q.map(([a,b])=>[a+dx,b+dy]);else Q[drag]=[Q[drag][0]+dx,Q[drag][1]+dy];
+  requestAnimationFrame(()=>drawFoto(true))});
+const fin=()=>{drag=-1};fc.addEventListener('pointerup',fin);fc.addEventListener('pointercancel',fin);
+$('fin').addEventListener('change',()=>{const f=$('fin').files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{img=im;Q=null;drawFoto(true)};im.src=r.result};r.readAsDataURL(f)});
+$('frst').addEventListener('click',()=>{Q=null;drawFoto(true)});
+$('fsh').addEventListener('click',()=>{if(!img){$('st').textContent='Primero elegí una foto.';return}
+  drawFoto(false);
+  if(window.AppInventor){$('shimg').src=fc.toDataURL('image/jpeg',.9);drawFoto(true);$('shov').hidden=false;
+    setTimeout(()=>window.AppInventor.setWebViewString('COMPARTIR|'+Date.now()),700);setTimeout(()=>{$('shov').hidden=true},4000);return}
+  fc.toBlob(b=>{drawFoto(true);const f=new File([b],'abertura.jpg',{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:'Así quedaría tu abertura'}).catch(()=>{});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='abertura.jpg';document.body.appendChild(a);a.click();a.remove()}},'image/jpeg',.9)});
+$('shov').addEventListener('click',()=>{$('shov').hidden=true});
+function setModo(m){modo=m;$('m3d').setAttribute('aria-pressed',m==='3d');$('mfoto').setAttribute('aria-pressed',m==='foto');
+  $('foto').hidden=m!=='foto';document.querySelector('.vw').hidden=m==='foto';$('testp').hidden=m==='foto';
+  if(m==='foto')drawFoto(true);else $('st').textContent='Ajustá las medidas y tocá «Ver en mi pared».'}
+$('m3d').addEventListener('click',()=>setModo('3d'));$('mfoto').addEventListener('click',()=>setModo('foto'));
+window.atrasApp=()=>{if(modo==='foto'){setModo('3d');return true}return false};
 const AI=window.AppInventor;
 if(AI){$('rapp').hidden=false;$('arb').style.display='none';
   $('rapp').addEventListener('click',()=>{const s={col};keys.forEach(k=>s[k]=$(k).value);AI.setWebViewString('RA|https://ariasaluminiobar12-cpu.github.io/cerramiento-ra.html?c='+encodeURIComponent(JSON.stringify(s)))});}
