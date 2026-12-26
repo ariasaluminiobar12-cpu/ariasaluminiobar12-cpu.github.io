@@ -1,11 +1,11 @@
 {
   "com.MasRapido.optimizadorvidrios": {
-    "ultima": 8,
+    "ultima": 9,
     "minima": 1,
     "mensaje": ""
   },
   "io.kodular.eduar2_0247.OptimizadorLineal": {
-    "ultima": 8,
+    "ultima": 10,
     "minima": 1,
     "mensaje": ""
   },
@@ -15,7 +15,7 @@
     "mensaje": ""
   },
   "com.MasRapido.optimizadormelamina": {
-    "ultima": 2,
+    "ultima": 3,
     "minima": 1,
     "mensaje": ""
   }
